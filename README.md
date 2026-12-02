@@ -4,9 +4,10 @@
 
 [![Release](https://img.shields.io/github/v/release/FZmaster0/King-Rectify?label=release&color=2f81f7)](https://github.com/FZmaster0/King-Rectify/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/FZmaster0/King-Rectify/total?label=downloads&color=2f81f7)](https://github.com/FZmaster0/King-Rectify/releases)
+[![tests](https://github.com/FZmaster0/King-Rectify/actions/workflows/tests.yml/badge.svg)](https://github.com/FZmaster0/King-Rectify/actions/workflows/tests.yml)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)](#安装)
 [![Python](https://img.shields.io/badge/python-3.12-3776AB)](#从源码运行)
-[![License](https://img.shields.io/badge/license-source--available-lightgrey)](#许可)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **[⬇️ 下载 Windows 安装包](https://github.com/FZmaster0/King-Rectify/releases/latest)** · [使用说明](#自定义几何变换原图取哪一块成品放在哪里) · [反馈问题](https://github.com/FZmaster0/King-Rectify/issues)
 
@@ -107,6 +108,32 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe doc_rectify.py
 ```
 
+## 项目结构
+
+界面与算法是分开的：`kingrect/` 不依赖 Tkinter，可以单独导入，也能无界面跑测试。
+
+```text
+doc_rectify.py        界面与交互（Tkinter）
+kingrect/
+  config.py           常量、纸张换算、模板路径
+  geometry.py         点序整理、单应矩阵、像素重采样
+  detection.py        自动找边（边缘 / 亮区 / 纸面三路候选）
+  enhance.py          去阴影、纸面白平衡、黑白与彩色模式
+  imageio.py          中文路径读写、重名与体积上限
+  ocr.py              RapidOCR 懒加载、文字块、可搜索 PDF
+tests/                pytest 单元测试，不需要界面和 OCR 模型
+installer/            NSIS 安装包脚本
+```
+
+## 测试
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+测试只覆盖核心逻辑（几何、找边、增强、纸张换算），因此不需要 OCR 模型和图形界面，CI 上也跑得很快。
+
 ## 构建
 
 ```powershell
@@ -135,6 +162,8 @@ py -3.12 -m venv .venv
 
 ## 许可
 
-本仓库公开源代码供查看，**目前未为项目自有代码授予开源许可证**。第三方组件、OCR 模型及其他第三方材料依各自许可分发；安装目录中附有主要组件的第三方许可文件。
+项目自有代码以 [MIT](LICENSE) 许可发布，可自由使用、修改、分发，也可用于商业项目，保留版权声明即可。
+
+第三方组件与 OCR 模型依各自许可分发，清单见 [NOTICE.md](NOTICE.md)；安装目录中也附有主要组件的许可文件。
 
 如果这个项目对你有用，Star 是最省事的支持方式 —— 它决定了这个仓库会不会被更多人看到。

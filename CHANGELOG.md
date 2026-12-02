@@ -2,6 +2,14 @@
 
 版本号遵循 `主版本.次版本.修订号`。安装包与 SHA-256 校验文件见 [Releases](https://github.com/FZmaster0/King-Rectify/releases)。
 
+## 未发布
+
+### 变更
+
+- 项目自有代码改为 **MIT** 许可，第三方组件清单单独放在 `NOTICE.md`。
+- 把界面之外的逻辑拆到 `kingrect/` 包（geometry / detection / enhance / imageio / ocr / config），`doc_rectify.py` 只保留 Tkinter 界面与入口，功能与输出保持不变。
+- 新增 `tests/` 单元测试与 GitHub Actions 流水线。
+
 ## 1.1.0
 
 首个公开发布版本，面向 Windows x64。

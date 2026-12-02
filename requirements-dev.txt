@@ -1,0 +1,6 @@
+# 单元测试依赖：只覆盖与界面、OCR 无关的核心逻辑，CI 用这份就够。
+# 运行：pip install -r requirements-dev.txt && pytest -q
+numpy==2.5.4
+opencv-python-headless==5.0.0.93
+pillow==13.0.0
+pytest==8.3.4

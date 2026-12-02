@@ -7,7 +7,7 @@ rapidocr_datas, rapidocr_bins, rapidocr_hidden = collect_all("rapidocr_onnxrunti
 onnx_datas, onnx_bins, onnx_hidden = collect_all("onnxruntime")
 a = Analysis(
     ['doc_rectify.py'],
-    pathex=[],
+    pathex=['.'],
     binaries=rapidocr_bins + onnx_bins,
     datas=collect_data_files("tkinterdnd2") + rapidocr_datas + onnx_datas,
     hiddenimports=rapidocr_hidden + onnx_hidden,

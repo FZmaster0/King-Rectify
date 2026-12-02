@@ -2,7 +2,7 @@
 
 版本号遵循 `主版本.次版本.修订号`。安装包与 SHA-256 校验文件见 [Releases](https://github.com/FZmaster0/King-Rectify/releases)。
 
-## 未发布
+## 1.2.0
 
 ### 变更
 

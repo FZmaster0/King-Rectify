@@ -6,7 +6,7 @@ import tempfile
 
 from PIL import Image
 
-from .config import (OCR_MIN_SCORE, PDF_DPI)
+from .config import (APP_VERSION, OCR_MIN_SCORE, PDF_DPI)
 
 
 _OCR_ENGINE = None
@@ -67,7 +67,7 @@ def write_searchable_pdf(images, pdf_path, text_layer=True, collect_text=False,
     os.close(fd)
     try:
         pdf = Canvas(tmp, pageCompression=1)
-        pdf.setCreator("King 校正 1.1")
+        pdf.setCreator("King 校正 %s" % APP_VERSION)
         for i, path in enumerate(images):
             if progress:
                 progress(i, len(images), path)

@@ -65,9 +65,9 @@ from PIL import Image, ImageDraw, ImageTk
 
 from tkinterdnd2 import COPY, DND_FILES, REFUSE_DROP, TkinterDnD
 
-from kingrect.config import (BATCH_COLS, BATCH_THUMB, BG_PRESETS, COLOR_MODES,
-                            COLOR_RATIO_MIN, EXPORT_SCALE, HIT_RADIUS,
-                            IMAGE_FILE_TYPES, LOUPE_PICK, LOUPE_VIEW,
+from kingrect.config import (APP_VERSION, BATCH_COLS, BATCH_THUMB, BG_PRESETS,
+                            COLOR_MODES, COLOR_RATIO_MIN, EXPORT_SCALE,
+                            HIT_RADIUS, IMAGE_FILE_TYPES, LOUPE_PICK, LOUPE_VIEW,
                             NUDGE_COMMIT_MS, PAGE_AUTO, PAGE_PRESETS,
                             PAGE_TEMPLATE, PREVIEW_MAX, SRC_PLACEHOLDER_H,
                             SRC_PLACEHOLDER_W, bg_value_bgr,
@@ -306,7 +306,7 @@ class DocRectifyApp:
 
         mast = tk.Frame(wrap, bg="#19372f")
         mast.pack(fill="x")
-        tk.Label(mast, text="King 校正 1.1", font=(FONT_UI[0], 16, "bold"),
+        tk.Label(mast, text="King 校正 %s" % APP_VERSION, font=(FONT_UI[0], 16, "bold"),
                  bg="#19372f", fg="#ffffff").pack(side="left", padx=(14, 12), pady=6)
         tk.Label(mast, text="文档校正工作台", font=FONT_SM, bg="#19372f",
                  fg="#c2d8cc").pack(side="left")

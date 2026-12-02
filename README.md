@@ -98,7 +98,7 @@ King 校正只做三件事：
 介意的话可以先核对校验值：
 
 ```powershell
-certutil -hashfile .\King-Rectify-1.1.0-Setup.exe SHA256
+certutil -hashfile .\King-Rectify-1.2.0-Setup.exe SHA256
 # 与 Releases 页面同版本的 SHA256SUMS.txt 对比
 ```
 

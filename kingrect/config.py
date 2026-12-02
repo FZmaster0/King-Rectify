@@ -47,6 +47,9 @@ PAGE_PRESETS = {
 
 PAGE_AUTO = "按原图比例"
 
+# 界面标题、PDF 元数据与安装包共用的版本号
+APP_VERSION = "1.2"
+
 
 PAGE_LONG_SIDE = 1414.0
 

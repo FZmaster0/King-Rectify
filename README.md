@@ -1,18 +1,32 @@
-# King校正
+# King 校正
 
-King校正是一款 Windows 图像几何变换与文档处理工作台。左侧指定**原图中要使用的区域**，右侧指定**这块内容在输出页面上的位置和形状**。每一对同号控制点都定义一组对应关系：可以把斜拍的纸面还原成矩形，也可以反过来，把平面图片投到自定义四边形中。
+手机拍歪的合同、票据、表格，拖四个点就能拉平成平整的扫描件。**全部在本机完成，不联网、不上传、没有会员。**
 
-同一套版式需要反复使用时，可以用一张原图和一张理想输出图生成模板，将取图范围、目标布局、纸张比例和外观设置用于下一批图片。几何变换、批量处理和文字识别均在本机运行。
+[![Release](https://img.shields.io/github/v/release/FZmaster0/King-Rectify?label=release&color=2f81f7)](https://github.com/FZmaster0/King-Rectify/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/FZmaster0/King-Rectify/total?label=downloads&color=2f81f7)](https://github.com/FZmaster0/King-Rectify/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)](#安装)
+[![Python](https://img.shields.io/badge/python-3.12-3776AB)](#从源码运行)
+[![License](https://img.shields.io/badge/license-source--available-lightgrey)](#许可)
 
-[下载 Windows 安装包](https://github.com/FZmaster0/King-Rectify/releases/download/v1.1.0/King-Rectify-1.1.0-Setup.exe) · [版本说明与 SHA-256 校验文件](https://github.com/FZmaster0/King-Rectify/releases/tag/v1.1.0)
+**[⬇️ 下载 Windows 安装包](https://github.com/FZmaster0/King-Rectify/releases/latest)** · [使用说明](#自定义几何变换原图取哪一块成品放在哪里) · [反馈问题](https://github.com/FZmaster0/King-Rectify/issues)
 
-安装包面向 Windows x64，按当前用户安装，已包含 OCR 模型，无需另装 Python。当前内测安装包尚未进行代码签名。
+![四点透视示例：左侧红点框住完整图片，右侧蓝点将相同内容映射到自定义四边形](docs/preview.png)
 
-如果您喜欢这款软件，请收藏，这是您对我最大的支持！
+> 如果它替你省下了扫描 App 的会员费，点一个 ⭐ Star 就是最直接的支持 —— 也让下一个需要它的人能搜到这个仓库。
+
+## 它解决什么
+
+手机拍的文件总是歪的、梯形的、字被压扁的。扫描 App 要会员，还往往要把原件传到别人的服务器上；用 Photoshop 做透视裁切，一张两张还行，一百张就要疯。
+
+King 校正只做三件事：
+
+- **拉平** —— 拖四个角点，把斜拍的纸面还原成矩形；也能反过来，把平面图投到任意四边形里设计构图。
+- **复用版式** —— 用一对「原图 + 理想输出图」生成模板，同机位的几十张图套同一个版式，还能逐页复核微调。
+- **交出能用的文件** —— 导出图片、合并 PDF，或带 OCR 文字层的**可搜索 PDF**。识别在本地跑，断网也能用。
 
 ## 自定义几何变换：原图取哪一块，成品放在哪里
 
-![四点透视示例：左侧红点框住完整图片，右侧蓝点将相同内容映射到自定义四边形](docs/preview.png)
+左侧指定**原图中要使用的区域**，右侧指定**这块内容在输出页面上的位置和形状**。每一对同号控制点都定义一组对应关系。
 
 图中最值得看的是 **2 号点**。左侧红色 2 号点位于原图右上角，右侧蓝色 2 号点却被移到了纸面内部。两点依然对应，因此原图右上角会落到蓝点处，文字和边缘随整块图像一起产生透视变化。调整右侧四点，就能直接设计输出构图。
 
@@ -50,6 +64,39 @@ King校正是一款 Windows 图像几何变换与文档处理工作台。左侧�
 
 若需要保留印章、表格线或原始排版，导出**可搜索 PDF**。页面以图像保存外观，同时在对应位置写入 OCR 文字层，阅读时可以搜索或选取文字。「提取文字」适合拿走内容，可搜索 PDF 适合交付整页材料。
 
+## 和现成方案比
+
+|  | 通用云端扫描 App | Photoshop 手动透视 | King 校正 |
+| --- | --- | --- | --- |
+| 原件是否离开本机 | 通常需要上传或登录 | 不会 | **不会，全本地** |
+| 同一版式批量复用 | 受限或需付费 | 每张手做 | **模板套用** |
+| 输出到任意四边形构图 | 一般只做「摆正」 | 支持 | **支持** |
+| 离线 OCR + 可搜索 PDF | 多为会员功能 | 无 | **内置** |
+| 逐页复核后统一出 PDF | 视产品而定 | 无 | **支持** |
+| 价格 | 订阅 | 订阅 | **免费** |
+
+> 表里写的是各类方案的常见形态，具体以各家产品当前版本为准。
+
+## 隐私
+
+几何变换、OCR、PDF 生成全部在本机进程内完成，原件不离开这台电脑。合同、票据、病历这类不适合上传的材料，可以放心处理。
+
+## 安装
+
+安装包面向 **Windows x64**，按当前用户安装，已包含 OCR 模型，**无需另装 Python**。
+
+安装包尚未进行代码签名，SmartScreen 首次运行会拦截一次：
+
+1. 点「更多信息」；
+2. 点「仍要运行」。
+
+介意的话可以先核对校验值：
+
+```powershell
+certutil -hashfile .\King-Rectify-1.1.0-Setup.exe SHA256
+# 与 Releases 页面同版本的 SHA256SUMS.txt 对比
+```
+
 ## 从源码运行
 
 开发和打包环境为 Windows x64、Python 3.12。以下命令在仓库根目录的 PowerShell 中执行。
@@ -75,9 +122,19 @@ py -3.12 -m venv .venv
 .\installer\build-installer.ps1 -Build '.\dist\King校正' -Compiler 'C:\Program Files (x86)\NSIS\makensis.exe' -Package "$PWD\King-Rectify-Setup.exe"
 ```
 
-## 反馈与许可
+## 路线图
 
-欢迎通过 Issues 反馈。请附上应用版本、Windows 版本、显示缩放比例、复现步骤和预期结果。提交样图前请移除姓名、证件号、地址等私人信息。
+- [ ] 命令行模式：`doc_rectify.py --input a.jpg --points ... --output out.pdf`，方便接进自己的批量流程
+- [ ] 便携版精简包：OCR 模型按需下载，安装包体积从 135 MB 降到 40 MB 左右
+- [ ] 模板导入 / 导出，便于同组同事共用一套版式
+- [ ] 英文界面与英文文档
 
-本仓库公开源代码供查看，目前未为项目自有代码授予开源许可证。第三方组件、OCR 模型及其他第三方材料依各自许可分发；安装目录中附有主要组件的第三方许可文件。
+## 反馈与贡献
 
+欢迎通过 [Issues](https://github.com/FZmaster0/King-Rectify/issues) 反馈。请附上应用版本、Windows 版本、显示缩放比例、复现步骤和预期结果。提交样图前请移除姓名、证件号、地址等私人信息。
+
+## 许可
+
+本仓库公开源代码供查看，**目前未为项目自有代码授予开源许可证**。第三方组件、OCR 模型及其他第三方材料依各自许可分发；安装目录中附有主要组件的第三方许可文件。
+
+如果这个项目对你有用，Star 是最省事的支持方式 —— 它决定了这个仓库会不会被更多人看到。

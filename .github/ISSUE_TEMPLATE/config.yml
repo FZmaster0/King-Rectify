@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 下载 / 版本说明
+    url: https://github.com/FZmaster0/King-Rectify/releases
+    about: 安装包、SHA-256 校验文件和各版本更新说明都在这里
+  - name: 使用问题与讨论
+    url: https://github.com/FZmaster0/King-Rectify/discussions
+    about: 不确定是不是 bug、想聊用法，可以到 Discussions

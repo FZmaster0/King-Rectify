@@ -1,0 +1,33 @@
+name: 功能建议
+description: 想要的功能、觉得别扭的交互
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        说说你的实际场景比说说方案更有用 —— 我想知道你现在是怎么绕过这个问题的。
+
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 你的使用场景
+      description: 处理什么材料、一次多少张、最后要交给谁
+      placeholder: 每天要处理 80 张固定机位拍的入库单，导出成一个 PDF 发给财务
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 现在的做法哪里别扭
+      placeholder: 每张都要手动点一次「复核」，希望能沿用上一页的点位
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望怎么改（可选）
+    validations:
+      required: false

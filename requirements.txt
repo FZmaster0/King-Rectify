@@ -1,0 +1,7 @@
+numpy==2.5.4
+Pillow==13.0.0
+opencv-python==5.0.0.93
+rapidocr-onnxruntime==1.4.4
+onnxruntime==1.32.0
+tkinterdnd2==0.7.0
+reportlab==5.1.3

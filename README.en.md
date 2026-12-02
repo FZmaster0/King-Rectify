@@ -12,7 +12,7 @@ English · [中文](README.md)
 
 **[⬇️ Download for Windows](https://github.com/FZmaster0/King-Rectify/releases/latest)** · [Issues](https://github.com/FZmaster0/King-Rectify/issues)
 
-![Four-point perspective: the red quad on the left selects the source area, the blue quad on the right places it on the page](docs/preview.png)
+![Demo: open a photo taken at an angle, click four corners, the right pane flattens immediately](docs/demo.gif)
 
 ## What it does
 
@@ -28,6 +28,8 @@ English · [中文](README.md)
 | Perspective · 4 points | Four pairs map one quadrilateral onto another; every corner moves independently. | Phone shots with keystone distortion, trapezoidal pages, composed layouts. |
 
 Drop an image on the left pane or press **Ctrl+V**. Use *Auto detect* when the page edge is clear; otherwise pick points in the order top-left → top-right → bottom-left (3 points) or clockwise from top-left (4 points). A magnifier, arrow-key nudging (Shift ×10), undo/redo and a clean preview (points hidden) are all there for fine alignment.
+
+![Four-point perspective: the red quad on the left selects the source area, the blue quad on the right places it on the page](docs/preview.png)
 
 ## Batch and output
 

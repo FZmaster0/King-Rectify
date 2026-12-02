@@ -142,7 +142,7 @@ def render_document(img_small, img_full, src, dst, n, page_w, page_h, scan, fill
     """按纸面逻辑尺寸生成原分辨率校正图，返回 (BGR, 输出宽, 输出高)。
 
     src 为预览图坐标，dst 为纸面逻辑坐标；scan 是色彩模式名，也兼容
-    旧版的 True（黑白扫描）/ False（原色）。导出结果和批量导出共用这里，
+    旧版的 True（黑白扫描）/ False（原色）。导出结果和批量处理共用这里，
     保证两条路径产出的图像完全一致。
     """
     ew = max(1, int(round(page_w * EXPORT_SCALE)))

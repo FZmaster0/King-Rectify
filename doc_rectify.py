@@ -19,7 +19,7 @@ King校正工具（交互式）
    PDF 默认带 OCR 文字层，可搜索、可复制文字，也可按识别内容重命名图片；
 9. 支持撤回 / 重做：加点、删点、拖点、自动识别、清空、切换模式 / 纸张 / 色彩 / 背景
    都可以逐步撤回，也可以重做；
-10. 没导入图片时左侧显示虚拟画布，可以先点选相对位点，批量导出时按比例套用到每张照片；
+10. 没导入图片时左侧显示虚拟画布，可以先点选相对位点，批量处理时按比例套用到每张照片；
 11. 更换原图不清空位点（源点按比例搬到新图，目标点随纸面尺寸换算）；
     「清空全部」才会把原图和所有位点一起清掉，且仍可撤回；
 12. 原图取点带放大镜（跟随光标显示 3 倍细节），选中点后可用方向键 1 像素微调、
@@ -61,7 +61,7 @@ from tkinter import colorchooser, filedialog, messagebox, ttk
 
 import cv2
 import numpy as np
-from PIL import Image, ImageTk
+from PIL import Image, ImageDraw, ImageTk
 
 from tkinterdnd2 import COPY, DND_FILES, REFUSE_DROP, TkinterDnD
 
@@ -95,6 +95,62 @@ CLR_TEXT_DIM = "#8b93a1"
 FONT_UI = ("Microsoft YaHei UI", 10)
 FONT_SM = ("Microsoft YaHei UI", 9)
 FONT_BD = ("Microsoft YaHei UI", 10, "bold")
+
+
+class Tooltip:
+    """鼠标停在控件上时弹出的提示气泡。"""
+
+    def __init__(self, widget, text, delay=420):
+        self.widget = widget
+        self.text = text
+        self.delay = delay
+        self._after_id = None
+        self._tip = None
+        widget.bind("<Enter>", self._schedule, add="+")
+        widget.bind("<Leave>", self._hide, add="+")
+        widget.bind("<ButtonPress>", self._hide, add="+")
+        widget.bind("<Destroy>", self._hide, add="+")
+
+    def _schedule(self, _event=None):
+        self._cancel()
+        self._after_id = self.widget.after(self.delay, self._show)
+
+    def _cancel(self):
+        if self._after_id:
+            try:
+                self.widget.after_cancel(self._after_id)
+            except Exception:  # noqa: BLE001
+                pass
+            self._after_id = None
+
+    def _show(self):
+        self._after_id = None
+        if self._tip is not None or not self.widget.winfo_ismapped():
+            return
+        tip = tk.Toplevel(self.widget)
+        tip.wm_overrideredirect(True)
+        try:
+            tip.attributes("-topmost", True)
+        except Exception:  # noqa: BLE001
+            pass
+        tip.configure(bg="#0d1613")
+        tk.Label(tip, text=self.text, font=FONT_SM, bg="#1d2b25", fg="#f2f7f4",
+                 padx=10, pady=5, bd=0).pack(padx=1, pady=1)
+        tip.update_idletasks()
+        w, h = tip.winfo_width(), tip.winfo_height()
+        x = self.widget.winfo_rootx() + (self.widget.winfo_width() - w) // 2
+        y = self.widget.winfo_rooty() + self.widget.winfo_height() + 6
+        if y + h > self.widget.winfo_screenheight():
+            y = self.widget.winfo_rooty() - h - 6
+        x = max(4, min(x, self.widget.winfo_screenwidth() - w - 4))
+        tip.wm_geometry("+%d+%d" % (x, y))
+        self._tip = tip
+
+    def _hide(self, _event=None):
+        self._cancel()
+        if self._tip is not None:
+            self._tip.destroy()
+            self._tip = None
 
 
 class DocRectifyApp:
@@ -230,6 +286,20 @@ class DocRectifyApp:
         style.configure("TCombobox", padding=3, arrowsize=12)
         style.map("TCombobox", fieldbackground=[("readonly", "white")])
 
+    def _download_icon(self, size=18):
+        """画一个下载图标当按钮，省掉一张需要打包的图片资源。"""
+        s = size * 4
+        img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        w = max(2, int(s * 0.15))
+        cx = s // 2
+        d.rectangle([cx - w // 2, int(s * 0.08), cx + w // 2, int(s * 0.50)], fill="white")
+        d.polygon([(int(s * 0.19), int(s * 0.45)), (int(s * 0.81), int(s * 0.45)),
+                   (cx, int(s * 0.74))], fill="white")
+        d.rectangle([int(s * 0.12), int(s * 0.81), int(s * 0.88), int(s * 0.90)], fill="white")
+        self._export_icon = ImageTk.PhotoImage(img.resize((size, size), Image.LANCZOS))
+        return self._export_icon
+
     def _build_toolbar(self):
         wrap = ttk.Frame(self.root)
         wrap.pack(side="top", fill="x")
@@ -269,8 +339,12 @@ class DocRectifyApp:
 
         actions = ttk.Frame(bar)
         imports = ttk.Frame(bar)
-        ttk.Button(actions, style="Export.TButton", text="导出结果", command=self.export).pack(side="right")
-        ttk.Button(actions, style="Tool.TButton", text="批量导出", command=self.batch_export).pack(side="right", padx=6)
+        export_btn = ttk.Button(actions, style="Export.TButton", image=self._download_icon(),
+                                command=self.export, padding=(14, 7))
+        export_btn.pack(side="right")
+        self.export_btn = export_btn
+        Tooltip(export_btn, "保存结果")
+        ttk.Button(actions, style="Tool.TButton", text="批量处理", command=self.batch_export).pack(side="right", padx=6)
         ttk.Button(actions, style="Quiet.TButton", text="清空全部", command=self.clear_points).pack(side="right")
         ttk.Button(actions, style="Tool.TButton", text="自动目标点", command=self.auto_targets).pack(side="right", padx=(0, 6))
 
@@ -2204,7 +2278,7 @@ class DocRectifyApp:
             except OSError:
                 pass
 
-    # ------------------------------------------------------------ 批量导出
+    # ------------------------------------------------------------ 批量处理
     def batch_export(self):
         """多选图片 → 核对已选 → 选输出文件夹 → 按原图位点 / 自动识别 → JPG + PDF。"""
         draft = os.path.join(os.path.dirname(template_store_path()), "batch-review.json")
@@ -2233,7 +2307,7 @@ class DocRectifyApp:
     def _batch_picker(self, initial):
         """导出前的已选照片预览：数量、缩略图、添加 / 移除。"""
         win = tk.Toplevel(self.root)
-        win.title("批量导出 · 已选照片")
+        win.title("批量处理 · 已选照片")
         win.transient(self.root)
         win.resizable(False, False)
 
@@ -2665,7 +2739,7 @@ class DocRectifyApp:
                 % (scope, len(bad), what, int(round(min(bad) * 100)), label))
 
     def _batch_dst(self, page_w, page_h, src):
-        """批量导出用的目标点：优先沿用模板 / 右侧点位，按纸面尺寸等比换算。"""
+        """批量处理用的目标点：优先沿用模板 / 右侧点位，按纸面尺寸等比换算。"""
         w, h = float(page_w), float(page_h)
         if self.template_active and self.template:
             tpl = self.template.get("dst", [])
@@ -3008,7 +3082,7 @@ class DocRectifyApp:
         if failures and messagebox.askyesno("重试未完成的页面", "\n".join(lines) + "\n\n单独复核并重试失败页？"):
             self._batch_picker([path for path, reason in failures])
         elif not failures:
-            messagebox.showinfo("批量导出完成", "\n".join(lines))
+            messagebox.showinfo("批量处理完成", "\n".join(lines))
 
     def _write_pdf(self, images, out_dir, text_layer=False,
                    collect_text=False, progress=None, return_blocks=False):
@@ -3027,10 +3101,10 @@ class DocRectifyApp:
         n = self.n_points
         if self.img_small is None:
             if self.src:
-                hint = ("未导入图片：已设 %d/%d 个相对位点，批量导出会按比例套用；"
+                hint = ("未导入图片：已设 %d/%d 个相对位点，批量处理会按比例套用；"
                         "也可打开图片继续调整" % (len(self.src), n))
             else:
-                hint = "未导入图片：可先在左侧点选相对位点供批量导出套用，或打开图片"
+                hint = "未导入图片：可先在左侧点选相对位点供批量处理套用，或打开图片"
             if self.dst:
                 hint += "；目标点 %d/%d" % (len(self.dst), n)
         elif len(self.src) < n:

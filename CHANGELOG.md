@@ -10,6 +10,8 @@
 - 补齐版权与联系方式：LICENSE 署名邮箱，安装包属性（公司名 / 版权 / 发布者）不再为空。
 - 新增命令行模式 `--cli`：不打开界面即可批量校正，导出图片或合并 PDF。
 - 新增英文 README（`README.en.md`）与 Social preview 图。
+- 工具条：「导出结果」改成下载图标，悬停提示「保存结果」；「批量导出」统一改名为「批量处理」。
+- 新增演示动图 `docs/demo.gif` 与可直接试跑的样张 `docs/sample.jpg`。
 - 把界面之外的逻辑拆到 `kingrect/` 包（geometry / detection / enhance / imageio / ocr / config），`doc_rectify.py` 只保留 Tkinter 界面与入口，功能与输出保持不变。
 - 新增 `tests/` 单元测试与 GitHub Actions 流水线。
 

@@ -53,6 +53,9 @@ PAGE_LONG_SIDE = 1414.0
 
 PAGE_TEMPLATE = "模板比例"
 
+# 没导入图片时，左侧仍提供一块虚拟画布，方便先设好相对位点供批量套用
+SRC_PLACEHOLDER_W, SRC_PLACEHOLDER_H = 1200, 1600
+
 
 def document_extent(points):
     p = np.asarray(points, dtype=np.float64)

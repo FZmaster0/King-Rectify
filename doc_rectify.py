@@ -44,6 +44,7 @@ Ctrl+O：打开图片    Ctrl+V：粘贴截图    Ctrl+D：自动识别    Ctrl+
 Ctrl+Z：撤回        Ctrl+Y / Ctrl+Shift+Z：重做
 
 运行：python doc_rectify.py
+命令行：python doc_rectify.py --cli -i 输入图 -o 输出.pdf [--points "x,y ..."] [--help]
 依赖：opencv-python  numpy  pillow  tkinterdnd2  rapidocr-onnxruntime  reportlab
 
 """
@@ -68,7 +69,8 @@ from kingrect.config import (BATCH_COLS, BATCH_THUMB, BG_PRESETS, COLOR_MODES,
                             COLOR_RATIO_MIN, EXPORT_SCALE, HIT_RADIUS,
                             IMAGE_FILE_TYPES, LOUPE_PICK, LOUPE_VIEW,
                             NUDGE_COMMIT_MS, PAGE_AUTO, PAGE_PRESETS,
-                            PAGE_TEMPLATE, PREVIEW_MAX, bg_value_bgr,
+                            PAGE_TEMPLATE, PREVIEW_MAX, SRC_PLACEHOLDER_H,
+                            SRC_PLACEHOLDER_W, bg_value_bgr,
                             document_extent, page_size_for_dims,
                             paper_targets, template_store_path)
 from kingrect.enhance import (apply_color_mode, color_content_ratio,
@@ -3135,6 +3137,11 @@ def enable_dpi_awareness():
 
 
 def main():
+    if "--cli" in sys.argv[1:]:
+        # 命令行模式：不建窗口，直接校正并导出（见 kingrect/cli.py）
+        from kingrect.cli import main as cli_main
+        argv = [a for a in sys.argv[1:] if a != "--cli"]
+        raise SystemExit(cli_main(argv))
     enable_dpi_awareness()
     if "--ocr-selftest" in sys.argv:
         # 打包自检：验证 OCR 模型与 PDF 文字层在 exe 里可用，结果写到旁路 txt
@@ -3168,3 +3175,7 @@ def main():
     if args and os.path.isfile(args[0]):
         root.after(120, lambda p=args[0]: app.open_path(p))
     root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

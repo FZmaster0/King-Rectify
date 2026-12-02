@@ -2,6 +2,8 @@
 
 手机拍歪的合同、票据、表格，拖四个点就能拉平成平整的扫描件。**全部在本机完成，不联网、不上传、没有会员。**
 
+[English](README.en.md) · 中文
+
 [![Release](https://img.shields.io/github/v/release/FZmaster0/King-Rectify?label=release&color=2f81f7)](https://github.com/FZmaster0/King-Rectify/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/FZmaster0/King-Rectify/total?label=downloads&color=2f81f7)](https://github.com/FZmaster0/King-Rectify/releases)
 [![tests](https://github.com/FZmaster0/King-Rectify/actions/workflows/tests.yml/badge.svg)](https://github.com/FZmaster0/King-Rectify/actions/workflows/tests.yml)
@@ -134,6 +136,33 @@ installer/            NSIS 安装包脚本
 
 测试只覆盖核心逻辑（几何、找边、增强、纸张换算），因此不需要 OCR 模型和图形界面，CI 上也跑得很快。
 
+## 命令行模式
+
+不想开界面时，可以直接批量跑（坐标是原图像素）：
+
+```powershell
+# 自动找边，导出单页 PDF
+python doc_rectify.py --cli -i 合同.jpg -o 合同.pdf
+
+# 整个目录沿用同一套点位，导出到文件夹
+python doc_rectify.py --cli -i 扫描\ -o 输出\ --page "A4 纵向" --color scan `
+    --points "95,130 600,95 640,795 70,830"
+
+# 多张合并成一个 PDF
+python doc_rectify.py --cli -i a.jpg -i b.jpg -o 合并.pdf
+```
+
+| 参数 | 说明 |
+| --- | --- |
+| `-i, --input` | 图片或目录，可重复 |
+| `-o, --output` | `.jpg` / `.png` 单图、`.pdf` 文档；不带扩展名时当作目录 |
+| `-p, --points` | 原图上的 3 个（仿射）或 4 个（透视）点，省略则逐张自动找边 |
+| `--page` | `auto`（按原图比例）或 `A4 纵向` / `A4 横向` / `A4 纵向留白` / `A4 横向留白` / `正方形` |
+| `--color` | `original` / `auto` / `color_scan` / `scan` |
+| `--bg` | 背景色，预设名或 `#RRGGBB` |
+| `--max-kb` | JPEG 体积上限，超出时先降质量再缩像素 |
+| `--no-text-layer` | PDF 不写 OCR 文字层（没装 OCR 组件时也会自动退回） |
+
 ## 构建
 
 ```powershell
@@ -151,10 +180,9 @@ installer/            NSIS 安装包脚本
 
 ## 路线图
 
-- [ ] 命令行模式：`doc_rectify.py --input a.jpg --points ... --output out.pdf`，方便接进自己的批量流程
 - [ ] 便携版精简包：OCR 模型按需下载，安装包体积从 135 MB 降到 40 MB 左右
 - [ ] 模板导入 / 导出，便于同组同事共用一套版式
-- [ ] 英文界面与英文文档
+- [ ] 英文界面
 
 ## 反馈与贡献
 

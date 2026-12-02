@@ -7,6 +7,7 @@
 ### 变更
 
 - 项目自有代码改为 **MIT** 许可，第三方组件清单单独放在 `NOTICE.md`。
+- 补齐版权与联系方式：LICENSE 署名邮箱，安装包属性（公司名 / 版权 / 发布者）不再为空。
 - 把界面之外的逻辑拆到 `kingrect/` 包（geometry / detection / enhance / imageio / ocr / config），`doc_rectify.py` 只保留 Tkinter 界面与入口，功能与输出保持不变。
 - 新增 `tests/` 单元测试与 GitHub Actions 流水线。
 

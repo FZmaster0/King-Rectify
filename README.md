@@ -158,7 +158,7 @@ installer/            NSIS 安装包脚本
 
 ## 反馈与贡献
 
-欢迎通过 [Issues](https://github.com/FZmaster0/King-Rectify/issues) 反馈。请附上应用版本、Windows 版本、显示缩放比例、复现步骤和预期结果。提交样图前请移除姓名、证件号、地址等私人信息。
+欢迎通过 [Issues](https://github.com/FZmaster0/King-Rectify/issues) 反馈，也可以发邮件到 [953218551@qq.com](mailto:953218551@qq.com)。请附上应用版本、Windows 版本、显示缩放比例、复现步骤和预期结果。提交样图前请移除姓名、证件号、地址等私人信息。
 
 ## 许可
 

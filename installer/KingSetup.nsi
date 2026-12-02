@@ -1,9 +1,17 @@
-﻿Unicode true
+Unicode true
 Name "King校正 1.1"
 OutFile "${PACKAGE}"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\KingRectify"
 SetCompressor zlib
+
+VIProductVersion "1.1.0.0"
+VIAddVersionKey "ProductName" "King校正"
+VIAddVersionKey "CompanyName" "FZmaster0"
+VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 FZmaster0"
+VIAddVersionKey "FileDescription" "King校正 安装程序"
+VIAddVersionKey "FileVersion" "1.1.0"
+
 Page instfiles
 UninstPage uninstConfirm
 UninstPage instfiles
@@ -18,6 +26,8 @@ Section
  CreateShortcut "$SMPROGRAMS\King校正.lnk" "$INSTDIR\1.1\King校正.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\KingRectify" "DisplayName" "King校正"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\KingRectify" "DisplayVersion" "1.1.0"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\KingRectify" "Publisher" "FZmaster0"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\KingRectify" "DisplayIcon" "$INSTDIR\1.1\King校正.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\KingRectify" "UninstallString" '"$INSTDIR\卸载.exe"'
 SectionEnd
 Section "Uninstall"

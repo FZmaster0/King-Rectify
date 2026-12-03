@@ -22,7 +22,9 @@ English · [中文](README.md)
 
 ## Try it without installing
 
-Open **[fzmaster0.github.io/King-Rectify](https://fzmaster0.github.io/King-Rectify/)** and drop an image on the page — four draggable corners, live result.
+Open **[fzmaster0.github.io/King-Rectify](https://fzmaster0.github.io/King-Rectify/)** and drop an image on the page.
+
+Like the desktop build, it has **two sets of corners**: drag the red ones on the left to choose what part of the photo to take, drag the blue ones on the right to decide where that content lands on the page — and in what shape.
 
 The web demo runs the same homography + bilinear resampling in plain JavaScript, and **has no upload endpoint**: the image is decoded in your browser. Templates, batch review, OCR and searchable PDF live in the desktop build.
 

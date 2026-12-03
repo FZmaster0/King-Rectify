@@ -145,7 +145,7 @@
   <button id="sample">用示例图试试</button>
   <button id="reset">重置点位</button>
   <button id="save" class="primary" disabled>下载校正结果</button>
-  <span class="hint">把图片拖进页面也行 · 拖四个红点调边</span>
+  <span class="hint">拖红点改取景 · 拖蓝点改编排 · 图片可拖进来</span>
 </div>
 
 <div class="stage">
@@ -155,14 +155,13 @@
     <canvas id="left"></canvas>
   </div>
   <div class="pane">
-    <h2>校正预览 <span class="badge" id="outBadge">—</span></h2>
-    <canvas id="right"></canvas>
+    <h2>校正预览 <span class="badge" id="outBadge">—</span></h2>    <canvas id="right"></canvas>
   </div>
 </div>
 
 <div class="strip">
   <div><b>完全离线</b>没有上传接口，图片只在你的浏览器里解码和重采样。</div>
-  <div><b>和桌面版同一套算法</b>四点单应 + 双线性重采样，输出逐像素可比。</div>
+  <div><b>两组控制点</b>红点决定取原图哪一块，蓝点决定它落在纸面的位置和形状。</div>
   <div><b>桌面版更强</b>模板复用、批量逐页复核、离线 OCR、可搜索 PDF，Windows 免费下载。</div>
 </div>
 
@@ -179,7 +178,16 @@
   // 1600×1111 的样张上，纸面四角的位置
   var SAMPLE_QUAD = [[206, 176], [1388, 212], [1406, 876], [190, 850]];
 
-  var state = { img: null, pts: [], drag: -1, dirty: true };
+  var state = {
+    img: null,
+    src: [],          // 原图上的四个点（红）
+    dst: [],          // 纸面上的四个点（蓝）
+    page: { w: 1000, h: 700 },
+    drag: -1,
+    dragSide: "",
+    raf: null
+  };
+
   var left = document.getElementById("left");
   var right = document.getElementById("right");
   var leftEmpty = document.getElementById("leftEmpty");
@@ -187,7 +195,8 @@
   var outBadge = document.getElementById("outBadge");
   var saveBtn = document.getElementById("save");
 
-  var view = { s: 1, ox: 0, oy: 0, w: 0, h: 0 };  // 图片 -> 画布
+  var viewL = { s: 1, ox: 0, oy: 0 };   // 原图 -> 左画布
+  var viewR = { s: 1, ox: 0, oy: 0 };   // 纸面 -> 右画布
 
   function prep(canvas) {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -203,24 +212,27 @@
     return { ctx: ctx, w: w, h: h };
   }
 
-  // ---------- 单应矩阵：把输出矩形 (0,0)-(w,h) 映射回原图 ----------
-  function solveHomography(quad, w, h) {
-    var dst = [[0, 0], [w, 0], [w, h], [0, h]];
+  function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+
+  // ---------- 单应矩阵：把 dst 四边形映射回 src 四边形 ----------
+  function solveQuad(dst, src) {
     var A = [], b = [];
     for (var i = 0; i < 4; i++) {
       var u = dst[i][0], v = dst[i][1];
-      var x = quad[i][0], y = quad[i][1];
+      var x = src[i][0], y = src[i][1];
       A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); b.push(x);
       A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); b.push(y);
     }
-    // 高斯消元（列主元）
     for (var c = 0; c < 8; c++) {
       var piv = c, max = Math.abs(A[c][c]);
       for (var r = c + 1; r < 8; r++) {
         if (Math.abs(A[r][c]) > max) { max = Math.abs(A[r][c]); piv = r; }
       }
       if (max < 1e-12) return null;
-      if (piv !== c) { var t = A[c]; A[c] = A[piv]; A[piv] = t; var tb = b[c]; b[c] = b[piv]; b[piv] = tb; }
+      if (piv !== c) {
+        var t = A[c]; A[c] = A[piv]; A[piv] = t;
+        var tb = b[c]; b[c] = b[piv]; b[piv] = tb;
+      }
       var p = A[c][c];
       for (var k = c; k < 8; k++) A[c][k] /= p;
       b[c] /= p;
@@ -232,10 +244,10 @@
         b[r2] -= f * b[c];
       }
     }
-    return [b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]];  // h33 = 1
+    return [b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]];
   }
 
-  var srcData = null, srcW = 0, srcH = 0, srcRGBA = null;
+  var srcW = 0, srcH = 0, srcRGBA = null;
 
   function cacheSource() {
     var c = document.createElement("canvas");
@@ -246,52 +258,42 @@
     srcRGBA = ctx.getImageData(0, 0, srcW, srcH).data;
   }
 
-  function outputSize() {
-    var q = state.pts;
+  // 纸面尺寸：按选中区域的宽高比定，长边 1000，加载后不再变
+  function setupPage() {
+    var q = state.src;
     var w = Math.max(dist(q[0], q[1]), dist(q[3], q[2]));
     var h = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
-    var k = Math.min(1, 1000 / Math.max(w, h));
-    return [Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))];
+    var ratio = h / Math.max(1, w);
+    ratio = Math.max(0.45, Math.min(2.2, ratio));
+    state.page = { w: 1000, h: Math.round(1000 * ratio) };
+    state.dst = [
+      [0, 0], [state.page.w, 0], [state.page.w, state.page.h], [0, state.page.h]
+    ];
   }
 
-  function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  function renderPage(scale) {
+    var pw = Math.round(state.page.w * scale);
+    var ph = Math.round(state.page.h * scale);
+    var dstPts = state.dst.map(function (p) { return [p[0] * scale, p[1] * scale]; });
+    var H = solveQuad(
+      dstPts,
+      state.src
+    );
+    if (!H) return null;
 
-  function render() {
-    if (!state.img) return;
-    var size = outputSize();
-    var ow = size[0], oh = size[1];
-    var H = solveHomography(state.pts, ow - 1, oh - 1);
-    if (!H) return;
-
-    var ctx = right.getContext("2d");
-    var g = prep(right);
-    ctx = g.ctx;
-    var cssW = g.w, cssH = g.h;
-    ctx.clearRect(0, 0, cssW, cssH);
-
-    // 先按输出尺寸画到离屏画布，再等比贴进来
-    var tmp = renderToCanvas(H, ow, oh);
-    var s = Math.min(cssW / ow, cssH / oh);
-    var dw = ow * s, dh = oh * s;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(tmp, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
-
-    outBadge.textContent = ow + " × " + oh;
-  }
-
-  function renderToCanvas(H, ow, oh) {
     var c = document.createElement("canvas");
-    c.width = ow; c.height = oh;
+    c.width = pw; c.height = ph;
     var ctx = c.getContext("2d");
-    var out = ctx.createImageData(ow, oh);
+    var out = ctx.createImageData(pw, ph);
     var d = out.data;
     var src = srcRGBA, W = srcW, Hh = srcH;
-    for (var y = 0; y < oh; y++) {
-      for (var x = 0; x < ow; x++) {
+
+    for (var y = 0; y < ph; y++) {
+      for (var x = 0; x < pw; x++) {
         var den = H[6] * x + H[7] * y + 1;
         var sx = (H[0] * x + H[1] * y + H[2]) / den;
         var sy = (H[3] * x + H[4] * y + H[5]) / den;
-        var i = (y * ow + x) * 4;
+        var i = (y * pw + x) * 4;
         if (sx < 0 || sy < 0 || sx > W - 1 || sy > Hh - 1) {
           d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = 255;
           continue;
@@ -312,26 +314,105 @@
       }
     }
     ctx.putImageData(out, 0, 0);
-    return c;
+
+    // 目标四边形之外统一填白（和桌面版的「背景色」一致），
+    // 否则会采样到原图里四边形以外的内容。
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.beginPath();
+    for (var k = 0; k < 4; k++) {
+      if (k === 0) ctx.moveTo(dstPts[k][0], dstPts[k][1]);
+      else ctx.lineTo(dstPts[k][0], dstPts[k][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    var fin = document.createElement("canvas");
+    fin.width = pw; fin.height = ph;
+    var fctx = fin.getContext("2d");
+    fctx.fillStyle = "#ffffff";
+    fctx.fillRect(0, 0, pw, ph);
+    fctx.drawImage(c, 0, 0);
+    return fin;
   }
 
-  // ---------- 左侧画布：图片 + 四个可拖点 ----------
+  function render() {
+    if (!state.img || !state.src.length) return;
+    var g = prep(right);
+    var ctx = g.ctx, cw = g.w, ch = g.h;
+    ctx.clearRect(0, 0, cw, ch);
+
+    var page = renderPage(900 / state.page.w);
+    if (!page) return;
+
+    var s = Math.min((cw - 40) / state.page.w, (ch - 40) / state.page.h);
+    var dw = state.page.w * s, dh = state.page.h * s;
+    var ox = (cw - dw) / 2, oy = (ch - dh) / 2;
+    viewR = { s: s, ox: ox, oy: oy };
+
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.18)";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(ox, oy, dw, dh);
+    ctx.restore();
+    ctx.drawImage(page, ox, oy, dw, dh);
+
+    // 纸面四角（蓝点，可拖）
+    var dst = state.dst;
+    ctx.save();
+    ctx.strokeStyle = "#3aa0ff";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    for (var i = 0; i < 4; i++) {
+      var p = toRight(dst[i]);
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (var j = 0; j < 4; j++) {
+      var pt = toRight(dst[j]);
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 10, 0, Math.PI * 2);
+      ctx.fillStyle = state.dragSide === "dst" && state.drag === j ? "#ffd166" : "#3aa0ff";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(j + 1), pt[0], pt[1] + 0.5);
+    }
+    ctx.restore();
+
+    outBadge.textContent = "4/4";
+  }
+
+  // ---------- 左侧 ----------
+  function toLeft(p) { return [viewL.ox + p[0] * viewL.s, viewL.oy + p[1] * viewL.s]; }
+  function fromLeft(x, y) { return [(x - viewL.ox) / viewL.s, (y - viewL.oy) / viewL.s]; }
+  function toRight(p) { return [viewR.ox + p[0] * viewR.s, viewR.oy + p[1] * viewR.s]; }
+  function fromRight(x, y) { return [(x - viewR.ox) / viewR.s, (y - viewR.oy) / viewR.s]; }
+
   function drawLeft() {
     var g = prep(left);
     var ctx = g.ctx, cw = g.w, ch = g.h;
     ctx.clearRect(0, 0, cw, ch);
-    if (!state.img) {
-      view = { s: 1, ox: 0, oy: 0, w: cw, h: ch };
-      return;
-    }
+    if (!state.img) return;
+
     var iw = state.img.naturalWidth, ih = state.img.naturalHeight;
     var s = Math.min((cw - 24) / iw, (ch - 24) / ih);
     var dw = iw * s, dh = ih * s;
     var ox = (cw - dw) / 2, oy = (ch - dh) / 2;
-    view = { s: s, ox: ox, oy: oy, w: cw, h: ch };
+    viewL = { s: s, ox: ox, oy: oy };
     ctx.drawImage(state.img, ox, oy, dw, dh);
 
-    var q = state.pts;
+    var q = state.src;
     if (!q.length) return;
     ctx.save();
     ctx.lineWidth = 1.5;
@@ -339,17 +420,17 @@
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
     for (var i = 0; i < 4; i++) {
-      var p = toCanvas(q[i]);
+      var p = toLeft(q[i]);
       if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
     }
     ctx.closePath();
     ctx.stroke();
     ctx.setLineDash([]);
     for (var j = 0; j < 4; j++) {
-      var pt = toCanvas(q[j]);
+      var pt = toLeft(q[j]);
       ctx.beginPath();
       ctx.arc(pt[0], pt[1], 11, 0, Math.PI * 2);
-      ctx.fillStyle = state.drag === j ? "#ffd166" : "#ff5c5c";
+      ctx.fillStyle = state.dragSide === "src" && state.drag === j ? "#ffd166" : "#ff5c5c";
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = "#fff";
@@ -364,64 +445,75 @@
     srcBadge.textContent = "4/4";
   }
 
-  function toCanvas(p) { return [view.ox + p[0] * view.s, view.oy + p[1] * view.s]; }
-
-  function fromCanvas(x, y) {
-    return [(x - view.ox) / view.s, (y - view.oy) / view.s];
-  }
-
   // ---------- 交互 ----------
-  function hitTest(x, y) {
-    var best = -1, bd = 26;
-    for (var i = 0; i < state.pts.length; i++) {
-      var p = toCanvas(state.pts[i]);
+  function hitTest(pts, toCanvas, x, y, radius) {
+    var best = -1, bd = radius || 26;
+    for (var i = 0; i < pts.length; i++) {
+      var p = toCanvas(pts[i]);
       var d = Math.hypot(p[0] - x, p[1] - y);
       if (d < bd) { bd = d; best = i; }
     }
     return best;
   }
 
-  function onDown(e) {
-    if (!state.img) return;
-    var r = left.getBoundingClientRect();
-    var x = e.clientX - r.left, y = e.clientY - r.top;
-    state.drag = hitTest(x, y);
-    if (state.drag >= 0) { left.setPointerCapture(e.pointerId); e.preventDefault(); }
+  function bindDrag(canvas, side, pts, toCanvas, fromCanvas) {
+    canvas.addEventListener("pointerdown", function (e) {
+      if (!state.img) return;
+      var r = canvas.getBoundingClientRect();
+      var idx = hitTest(pts(), toCanvas, e.clientX - r.left, e.clientY - r.top);
+      if (idx < 0) return;
+      state.drag = idx; state.dragSide = side;
+      canvas.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      (side === "src" ? drawLeft : render)();
+    });
+
+    canvas.addEventListener("pointermove", function (e) {
+      if (state.drag < 0 || state.dragSide !== side) return;
+      var r = canvas.getBoundingClientRect();
+      var p = fromCanvas(e.clientX - r.left, e.clientY - r.top);
+      if (side === "src") {
+        p[0] = Math.max(0, Math.min(state.img.naturalWidth - 1, p[0]));
+        p[1] = Math.max(0, Math.min(state.img.naturalHeight - 1, p[1]));
+      } else {
+        p[0] = Math.max(-state.page.w * 0.25, Math.min(state.page.w * 1.25, p[0]));
+        p[1] = Math.max(-state.page.h * 0.25, Math.min(state.page.h * 1.25, p[1]));
+      }
+      pts()[state.drag] = p;
+      if (side === "src") drawLeft();
+      if (state.raf) cancelAnimationFrame(state.raf);
+      state.raf = requestAnimationFrame(render);
+      e.preventDefault();
+    });
+
+    function up() {
+      if (state.drag >= 0 && state.dragSide === side) {
+        state.drag = -1; state.dragSide = "";
+        (side === "src" ? drawLeft : render)();
+      }
+    }
+    canvas.addEventListener("pointerup", up);
+    canvas.addEventListener("pointercancel", up);
   }
 
-  function onMove(e) {
-    if (state.drag < 0) return;
-    var r = left.getBoundingClientRect();
-    var x = e.clientX - r.left, y = e.clientY - r.top;
-    var p = fromCanvas(x, y);
-    p[0] = Math.max(0, Math.min(state.img.naturalWidth - 1, p[0]));
-    p[1] = Math.max(0, Math.min(state.img.naturalHeight - 1, p[1]));
-    state.pts[state.drag] = p;
-    drawLeft();
-    if (state.raf) cancelAnimationFrame(state.raf);
-    state.raf = requestAnimationFrame(render);
-    e.preventDefault();
-  }
+  bindDrag(left, "src", function () { return state.src; }, toLeft, fromLeft);
+  bindDrag(right, "dst", function () { return state.dst; }, toRight, fromRight);
 
-  function onUp() {
-    if (state.drag >= 0) { state.drag = -1; drawLeft(); render(); }
-  }
-
-  // ---------- 载入图片 ----------
+  // ---------- 载入 ----------
   function setImage(img, quad) {
     state.img = img;
-    state.drag = -1;
+    state.drag = -1; state.dragSide = "";
     cacheSource();
     if (quad) {
-      state.pts = quad.map(function (p) { return [p[0], p[1]]; });
+      state.src = quad.map(function (p) { return [p[0], p[1]]; });
     } else {
-      var w = img.naturalWidth, h = img.naturalHeight;
-      var m = 0.07;
-      state.pts = [
+      var w = img.naturalWidth, h = img.naturalHeight, m = 0.07;
+      state.src = [
         [w * m, h * m], [w * (1 - m), h * m],
         [w * (1 - m), h * (1 - m)], [w * m, h * (1 - m)]
       ];
     }
+    setupPage();
     leftEmpty.style.display = "none";
     saveBtn.disabled = false;
     drawLeft();
@@ -448,7 +540,6 @@
     };
     img.src = SAMPLE;
   }
-
   document.getElementById("sample").addEventListener("click", loadSample);
 
   document.getElementById("reset").addEventListener("click", function () {
@@ -458,19 +549,13 @@
 
   saveBtn.addEventListener("click", function () {
     if (!state.img) return;
-    var size = outputSize();
-    var H = solveHomography(state.pts, size[0] - 1, size[1] - 1);
-    var c = renderToCanvas(H, size[0], size[1]);
+    var page = renderPage(1);
+    if (!page) return;
     var a = document.createElement("a");
     a.download = "king-rectified.png";
-    a.href = c.toDataURL("image/png");
+    a.href = page.toDataURL("image/png");
     a.click();
   });
-
-  left.addEventListener("pointerdown", onDown);
-  left.addEventListener("pointermove", onMove);
-  left.addEventListener("pointerup", onUp);
-  left.addEventListener("pointercancel", onUp);
 
   document.addEventListener("dragover", function (e) { e.preventDefault(); });
   document.addEventListener("drop", function (e) {
@@ -484,8 +569,7 @@
     if (state.img) render();
   });
 
-  // 打开就先把示例图摆上，让人一眼看到效果
-  document.getElementById("sample").click();
+  loadSample();
 })();
 </script>
 </body>

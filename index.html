@@ -456,6 +456,27 @@
     return best;
   }
 
+  // 点序交叉或面积过小时不跟随拖动，避免画出翻转/压扁的结果
+  function quadUsable(pts, w, h) {
+    var area = 0;
+    for (var i = 0; i < 4; i++) {
+      var j = (i + 1) % 4;
+      area += pts[i][0] * pts[j][1] - pts[j][0] * pts[i][1];
+    }
+    area = Math.abs(area) / 2;
+    if (area < 0.02 * w * h) return false;
+
+    function cross(o, p, q) {
+      return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+    }
+    function hit(a, b, c, d) {
+      var d1 = cross(c, d, a), d2 = cross(c, d, b);
+      var d3 = cross(a, b, c), d4 = cross(a, b, d);
+      return d1 * d2 < 0 && d3 * d4 < 0;
+    }
+    return !(hit(pts[0], pts[1], pts[2], pts[3]) || hit(pts[1], pts[2], pts[3], pts[0]));
+  }
+
   function bindDrag(canvas, side, pts, toCanvas, fromCanvas) {
     canvas.addEventListener("pointerdown", function (e) {
       if (!state.img) return;
@@ -472,14 +493,18 @@
       if (state.drag < 0 || state.dragSide !== side) return;
       var r = canvas.getBoundingClientRect();
       var p = fromCanvas(e.clientX - r.left, e.clientY - r.top);
-      if (side === "src") {
-        p[0] = Math.max(0, Math.min(state.img.naturalWidth - 1, p[0]));
-        p[1] = Math.max(0, Math.min(state.img.naturalHeight - 1, p[1]));
-      } else {
-        p[0] = Math.max(-state.page.w * 0.25, Math.min(state.page.w * 1.25, p[0]));
-        p[1] = Math.max(-state.page.h * 0.25, Math.min(state.page.h * 1.25, p[1]));
-      }
-      pts()[state.drag] = p;
+
+      var w = side === "src" ? state.img.naturalWidth : state.page.w;
+      var h = side === "src" ? state.img.naturalHeight : state.page.h;
+      // 点位限制在自己的范围内：红点不出原图，蓝点不出纸面
+      p[0] = Math.max(0, Math.min(w, p[0]));
+      p[1] = Math.max(0, Math.min(h, p[1]));
+
+      var next = pts().slice();
+      next[state.drag] = p;
+      if (!quadUsable(next, w, h)) { e.preventDefault(); return; }  // 退化/自交就不跟手
+
+      state[state.dragSide][state.drag] = p;
       if (side === "src") drawLeft();
       if (state.raf) cancelAnimationFrame(state.raf);
       state.raf = requestAnimationFrame(render);

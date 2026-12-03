@@ -11,7 +11,7 @@
 [![Python](https://img.shields.io/badge/python-3.12-3776AB)](#从源码运行)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**[⬇️ 下载 Windows 安装包](https://github.com/FZmaster0/King-Rectify/releases/latest)** · [使用说明](#自定义几何变换原图取哪一块成品放在哪里) · [反馈问题](https://github.com/FZmaster0/King-Rectify/issues)
+**[🌐 在线试用（不用安装）](https://fzmaster0.github.io/King-Rectify/)** · **[⬇️ 下载 Windows 安装包](https://github.com/FZmaster0/King-Rectify/releases/latest)** · [使用说明](#自定义几何变换原图取哪一块成品放在哪里) · [反馈问题](https://github.com/FZmaster0/King-Rectify/issues)
 
 ![演示：打开斜拍的页面，点四个角，右侧立刻变平整](docs/demo.gif)
 
@@ -26,6 +26,12 @@ King 校正只做三件事：
 - **拉平** —— 拖四个角点，把斜拍的纸面还原成矩形；也能反过来，把平面图投到任意四边形里设计构图。
 - **复用版式** —— 用一对「原图 + 理想输出图」生成模板，同机位的几十张图套同一个版式，还能逐页复核微调。
 - **交出能用的文件** —— 导出图片、合并 PDF，或带 OCR 文字层的**可搜索 PDF**。识别在本地跑，断网也能用。
+
+## 在线试用
+
+不想先下载 128 MB 的安装包？打开 **[fzmaster0.github.io/King-Rectify](https://fzmaster0.github.io/King-Rectify/)**，把图片拖进浏览器就能拖四个角看效果。
+
+网页版是同一个单应矩阵 + 双线性重采样算法（纯 JavaScript 实现），**没有上传接口**，图片只在本地解码。模板、批量、OCR、可搜索 PDF 这些仍在桌面版里。
 
 ## 自定义几何变换：原图取哪一块，成品放在哪里
 

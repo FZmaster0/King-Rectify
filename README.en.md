@@ -10,7 +10,7 @@ English · [中文](README.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)](#install)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**[⬇️ Download for Windows](https://github.com/FZmaster0/King-Rectify/releases/latest)** · [Issues](https://github.com/FZmaster0/King-Rectify/issues)
+**[🌐 Try it in your browser](https://fzmaster0.github.io/King-Rectify/)** · **[⬇️ Download for Windows](https://github.com/FZmaster0/King-Rectify/releases/latest)** · [Issues](https://github.com/FZmaster0/King-Rectify/issues)
 
 ![Demo: open a photo taken at an angle, click four corners, the right pane flattens immediately](docs/demo.gif)
 
@@ -19,6 +19,12 @@ English · [中文](README.md)
 - **Flatten** — drag four corners to turn a skewed page back into a rectangle. Or run it backwards: project a flat image onto any quadrilateral to compose the output you want.
 - **Reuse a layout** — generate a template from one source photo plus one ideal output, then apply it to a whole folder of shots from the same position. Review and nudge individual pages afterwards.
 - **Hand over usable files** — export images, merge to PDF, or produce a **searchable PDF** with an OCR text layer. Recognition runs locally, offline.
+
+## Try it without installing
+
+Open **[fzmaster0.github.io/King-Rectify](https://fzmaster0.github.io/King-Rectify/)** and drop an image on the page — four draggable corners, live result.
+
+The web demo runs the same homography + bilinear resampling in plain JavaScript, and **has no upload endpoint**: the image is decoded in your browser. Templates, batch review, OCR and searchable PDF live in the desktop build.
 
 ## Modes
 

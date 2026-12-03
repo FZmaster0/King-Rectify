@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>King 校正 · 在线试用</title>
+<meta name="description" content="在浏览器里拖四个角，把斜拍的照片拉平成扫描件。全部本地完成，图片不上传。">
+<meta property="og:title" content="King 校正 · 在线试用">
+<meta property="og:description" content="拖四个角，把斜拍的纸面拉平。全部在浏览器本地完成。">
+<style>
+  :root {
+    --ink: #203630;
+    --surface: #f4f6f5;
+    --mast: #19372f;
+    --accent: #176951;
+    --accent-2: #3aa0ff;
+    --src: #ff5c5c;
+    --line: #c0cec6;
+    --dim: #556b61;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font: 15px/1.6 "Microsoft YaHei UI", "PingFang SC", system-ui, -apple-system, sans-serif;
+  }
+  header {
+    background: var(--mast);
+    color: #fff;
+    padding: 16px 22px;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
+  header .sub { color: #c2d8cc; font-size: 13px; }
+  header .spacer { flex: 1; }
+  header a {
+    color: #d8ece2;
+    text-decoration: none;
+    font-size: 13px;
+    border: 1px solid rgba(216,236,226,.35);
+    border-radius: 6px;
+    padding: 5px 10px;
+  }
+  header a:hover { background: rgba(255,255,255,.08); }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 22px;
+    flex-wrap: wrap;
+  }
+  button, .filebtn {
+    font: inherit;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    border-radius: 6px;
+    padding: 7px 14px;
+    cursor: pointer;
+  }
+  button:hover, .filebtn:hover { background: #e9f1ec; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #207b5e; }
+  button:disabled { opacity: .45; cursor: default; }
+  .filebtn input { display: none; }
+  .hint { color: var(--dim); font-size: 13px; margin-left: auto; }
+
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 0 22px 18px;
+  }
+  .pane { background: #fff; border: 1px solid #dde6e1; border-radius: 10px; overflow: hidden; }
+  .pane h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dim);
+    padding: 8px 12px;
+    border-bottom: 1px solid #eef3f0;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .pane h2 .badge { background: #e8f1ec; color: var(--accent); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+  canvas { display: block; width: 100%; height: 58vh; min-height: 320px; max-height: 520px; touch-action: none; }
+  #left { cursor: crosshair; background: #21302b; }
+  #right { background: #eef2f0; }
+
+  .empty {
+    color: var(--dim); font-size: 14px; padding: 48px 12px; text-align: center;
+    border-bottom: 1px dashed #e3ebe6;
+  }
+
+  footer {
+    color: var(--dim);
+    font-size: 13px;
+    padding: 0 22px 26px;
+  }
+  footer b { color: var(--ink); }
+
+  .strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 18px 22px 4px;
+  }
+  .strip div {
+    background: #fff;
+    border: 1px solid #dde6e1;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--dim);
+  }
+  .strip b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 3px; }
+
+  @media (max-width: 760px) {
+    .stage { grid-template-columns: 1fr; padding: 0 12px 16px; }
+    .bar { padding: 10px 12px; }
+    header { padding: 14px 14px; }
+    footer { padding: 0 14px 20px; }
+    .strip { grid-template-columns: 1fr; padding: 14px 12px 4px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>King 校正</h1>
+  <span class="sub">在线试用 · 图片不离开你的浏览器</span>
+  <span class="spacer"></span>
+  <a href="https://github.com/FZmaster0/King-Rectify" target="_blank" rel="noopener">GitHub</a>
+</header>
+
+<div class="bar">
+  <label class="filebtn">打开图片<input id="file" type="file" accept="image/*"></label>
+  <button id="sample">用示例图试试</button>
+  <button id="reset">重置点位</button>
+  <button id="save" class="primary" disabled>下载校正结果</button>
+  <span class="hint">把图片拖进页面也行 · 拖四个红点调边</span>
+</div>
+
+<div class="stage">
+  <div class="pane">
+    <h2>原图 <span class="badge" id="srcBadge">0/4</span></h2>
+    <div class="empty" id="leftEmpty">还没有图片，点「用示例图试试」，或把图片拖进来</div>
+    <canvas id="left"></canvas>
+  </div>
+  <div class="pane">
+    <h2>校正预览 <span class="badge" id="outBadge">—</span></h2>
+    <canvas id="right"></canvas>
+  </div>
+</div>
+
+<div class="strip">
+  <div><b>完全离线</b>没有上传接口，图片只在你的浏览器里解码和重采样。</div>
+  <div><b>和桌面版同一套算法</b>四点单应 + 双线性重采样，输出逐像素可比。</div>
+  <div><b>桌面版更强</b>模板复用、批量逐页复核、离线 OCR、可搜索 PDF，Windows 免费下载。</div>
+</div>
+
+<footer>
+  <b>完全在本地运行</b>：这里没有服务器，图片只会读进你自己的浏览器。同一个算法也打包在
+  <a href="https://github.com/FZmaster0/King-Rectify">Windows 桌面版</a>里，支持模板、批量、离线 OCR 与可搜索 PDF。MIT 许可。
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var SAMPLE = "docs/sample.jpg";
+  var SAMPLE_QUAD = [[232, 198], [1562, 238], [1582, 986], [214, 956]];
+
+  var state = { img: null, pts: [], drag: -1, dirty: true };
+  var left = document.getElementById("left");
+  var right = document.getElementById("right");
+  var leftEmpty = document.getElementById("leftEmpty");
+  var srcBadge = document.getElementById("srcBadge");
+  var outBadge = document.getElementById("outBadge");
+  var saveBtn = document.getElementById("save");
+
+  var view = { s: 1, ox: 0, oy: 0, w: 0, h: 0 };  // 图片 -> 画布
+
+  function prep(canvas) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.max(240, Math.round(rect.width));
+    var h = Math.max(200, Math.round(rect.height));
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  // ---------- 单应矩阵：把输出矩形 (0,0)-(w,h) 映射回原图 ----------
+  function solveHomography(quad, w, h) {
+    var dst = [[0, 0], [w, 0], [w, h], [0, h]];
+    var A = [], b = [];
+    for (var i = 0; i < 4; i++) {
+      var u = dst[i][0], v = dst[i][1];
+      var x = quad[i][0], y = quad[i][1];
+      A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); b.push(x);
+      A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); b.push(y);
+    }
+    // 高斯消元（列主元）
+    for (var c = 0; c < 8; c++) {
+      var piv = c, max = Math.abs(A[c][c]);
+      for (var r = c + 1; r < 8; r++) {
+        if (Math.abs(A[r][c]) > max) { max = Math.abs(A[r][c]); piv = r; }
+      }
+      if (max < 1e-12) return null;
+      if (piv !== c) { var t = A[c]; A[c] = A[piv]; A[piv] = t; var tb = b[c]; b[c] = b[piv]; b[piv] = tb; }
+      var p = A[c][c];
+      for (var k = c; k < 8; k++) A[c][k] /= p;
+      b[c] /= p;
+      for (var r2 = 0; r2 < 8; r2++) {
+        if (r2 === c) continue;
+        var f = A[r2][c];
+        if (!f) continue;
+        for (var k2 = c; k2 < 8; k2++) A[r2][k2] -= f * A[c][k2];
+        b[r2] -= f * b[c];
+      }
+    }
+    return [b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]];  // h33 = 1
+  }
+
+  var srcData = null, srcW = 0, srcH = 0, srcRGBA = null;
+
+  function cacheSource() {
+    var c = document.createElement("canvas");
+    srcW = state.img.naturalWidth; srcH = state.img.naturalHeight;
+    c.width = srcW; c.height = srcH;
+    var ctx = c.getContext("2d");
+    ctx.drawImage(state.img, 0, 0);
+    srcRGBA = ctx.getImageData(0, 0, srcW, srcH).data;
+  }
+
+  function outputSize() {
+    var q = state.pts;
+    var w = Math.max(dist(q[0], q[1]), dist(q[3], q[2]));
+    var h = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
+    var k = Math.min(1, 1000 / Math.max(w, h));
+    return [Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k))];
+  }
+
+  function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+
+  function render() {
+    if (!state.img) return;
+    var size = outputSize();
+    var ow = size[0], oh = size[1];
+    var H = solveHomography(state.pts, ow - 1, oh - 1);
+    if (!H) return;
+
+    var ctx = right.getContext("2d");
+    var g = prep(right);
+    ctx = g.ctx;
+    var cssW = g.w, cssH = g.h;
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    // 先按输出尺寸画到离屏画布，再等比贴进来
+    var tmp = renderToCanvas(H, ow, oh);
+    var s = Math.min(cssW / ow, cssH / oh);
+    var dw = ow * s, dh = oh * s;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(tmp, (cssW - dw) / 2, (cssH - dh) / 2, dw, dh);
+
+    outBadge.textContent = ow + " × " + oh;
+  }
+
+  function renderToCanvas(H, ow, oh) {
+    var c = document.createElement("canvas");
+    c.width = ow; c.height = oh;
+    var ctx = c.getContext("2d");
+    var out = ctx.createImageData(ow, oh);
+    var d = out.data;
+    var src = srcRGBA, W = srcW, Hh = srcH;
+    for (var y = 0; y < oh; y++) {
+      for (var x = 0; x < ow; x++) {
+        var den = H[6] * x + H[7] * y + 1;
+        var sx = (H[0] * x + H[1] * y + H[2]) / den;
+        var sy = (H[3] * x + H[4] * y + H[5]) / den;
+        var i = (y * ow + x) * 4;
+        if (sx < 0 || sy < 0 || sx > W - 1 || sy > Hh - 1) {
+          d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; d[i + 3] = 255;
+          continue;
+        }
+        var x0 = sx | 0, y0 = sy | 0;
+        var x1 = Math.min(x0 + 1, W - 1), y1 = Math.min(y0 + 1, Hh - 1);
+        var fx = sx - x0, fy = sy - y0;
+        var p00 = (y0 * W + x0) * 4, p10 = (y0 * W + x1) * 4;
+        var p01 = (y1 * W + x0) * 4, p11 = (y1 * W + x1) * 4;
+        for (var ch = 0; ch < 3; ch++) {
+          d[i + ch] =
+            src[p00 + ch] * (1 - fx) * (1 - fy) +
+            src[p10 + ch] * fx * (1 - fy) +
+            src[p01 + ch] * (1 - fx) * fy +
+            src[p11 + ch] * fx * fy;
+        }
+        d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+    return c;
+  }
+
+  // ---------- 左侧画布：图片 + 四个可拖点 ----------
+  function drawLeft() {
+    var g = prep(left);
+    var ctx = g.ctx, cw = g.w, ch = g.h;
+    ctx.clearRect(0, 0, cw, ch);
+    if (!state.img) {
+      view = { s: 1, ox: 0, oy: 0, w: cw, h: ch };
+      return;
+    }
+    var iw = state.img.naturalWidth, ih = state.img.naturalHeight;
+    var s = Math.min((cw - 24) / iw, (ch - 24) / ih);
+    var dw = iw * s, dh = ih * s;
+    var ox = (cw - dw) / 2, oy = (ch - dh) / 2;
+    view = { s: s, ox: ox, oy: oy, w: cw, h: ch };
+    ctx.drawImage(state.img, ox, oy, dw, dh);
+
+    var q = state.pts;
+    if (!q.length) return;
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#ffd166";
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    for (var i = 0; i < 4; i++) {
+      var p = toCanvas(q[i]);
+      if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    }
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (var j = 0; j < 4; j++) {
+      var pt = toCanvas(q[j]);
+      ctx.beginPath();
+      ctx.arc(pt[0], pt[1], 11, 0, Math.PI * 2);
+      ctx.fillStyle = state.drag === j ? "#ffd166" : "#ff5c5c";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(j + 1), pt[0], pt[1] + 0.5);
+    }
+    ctx.restore();
+    srcBadge.textContent = "4/4";
+  }
+
+  function toCanvas(p) { return [view.ox + p[0] * view.s, view.oy + p[1] * view.s]; }
+
+  function fromCanvas(x, y) {
+    return [(x - view.ox) / view.s, (y - view.oy) / view.s];
+  }
+
+  // ---------- 交互 ----------
+  function hitTest(x, y) {
+    var best = -1, bd = 26;
+    for (var i = 0; i < state.pts.length; i++) {
+      var p = toCanvas(state.pts[i]);
+      var d = Math.hypot(p[0] - x, p[1] - y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+
+  function onDown(e) {
+    if (!state.img) return;
+    var r = left.getBoundingClientRect();
+    var x = e.clientX - r.left, y = e.clientY - r.top;
+    state.drag = hitTest(x, y);
+    if (state.drag >= 0) { left.setPointerCapture(e.pointerId); e.preventDefault(); }
+  }
+
+  function onMove(e) {
+    if (state.drag < 0) return;
+    var r = left.getBoundingClientRect();
+    var x = e.clientX - r.left, y = e.clientY - r.top;
+    var p = fromCanvas(x, y);
+    p[0] = Math.max(0, Math.min(state.img.naturalWidth - 1, p[0]));
+    p[1] = Math.max(0, Math.min(state.img.naturalHeight - 1, p[1]));
+    state.pts[state.drag] = p;
+    drawLeft();
+    if (state.raf) cancelAnimationFrame(state.raf);
+    state.raf = requestAnimationFrame(render);
+    e.preventDefault();
+  }
+
+  function onUp() {
+    if (state.drag >= 0) { state.drag = -1; drawLeft(); render(); }
+  }
+
+  // ---------- 载入图片 ----------
+  function setImage(img, quad) {
+    state.img = img;
+    state.drag = -1;
+    cacheSource();
+    if (quad) {
+      state.pts = quad.map(function (p) { return [p[0], p[1]]; });
+    } else {
+      var w = img.naturalWidth, h = img.naturalHeight;
+      var m = 0.07;
+      state.pts = [
+        [w * m, h * m], [w * (1 - m), h * m],
+        [w * (1 - m), h * (1 - m)], [w * m, h * (1 - m)]
+      ];
+    }
+    leftEmpty.style.display = "none";
+    saveBtn.disabled = false;
+    drawLeft();
+    render();
+  }
+
+  function loadFile(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () { setImage(img, null); URL.revokeObjectURL(url); };
+    img.src = url;
+  }
+
+  document.getElementById("file").addEventListener("change", function (e) {
+    loadFile(e.target.files && e.target.files[0]);
+  });
+
+  document.getElementById("sample").addEventListener("click", function () {
+    var img = new Image();
+    img.onload = function () { setImage(img, SAMPLE_QUAD); };
+    img.src = SAMPLE;
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    if (!state.img) return;
+    setImage(state.img, null);
+  });
+
+  saveBtn.addEventListener("click", function () {
+    if (!state.img) return;
+    var size = outputSize();
+    var H = solveHomography(state.pts, size[0] - 1, size[1] - 1);
+    var c = renderToCanvas(H, size[0], size[1]);
+    var a = document.createElement("a");
+    a.download = "king-rectified.png";
+    a.href = c.toDataURL("image/png");
+    a.click();
+  });
+
+  left.addEventListener("pointerdown", onDown);
+  left.addEventListener("pointermove", onMove);
+  left.addEventListener("pointerup", onUp);
+  left.addEventListener("pointercancel", onUp);
+
+  document.addEventListener("dragover", function (e) { e.preventDefault(); });
+  document.addEventListener("drop", function (e) {
+    e.preventDefault();
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    loadFile(f);
+  });
+
+  window.addEventListener("resize", function () {
+    drawLeft();
+    if (state.img) render();
+  });
+
+  // 打开就先把示例图摆上，让人一眼看到效果
+  document.getElementById("sample").click();
+})();
+</script>
+</body>
+</html>

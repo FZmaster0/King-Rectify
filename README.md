@@ -171,6 +171,29 @@ python doc_rectify.py --cli -i a.jpg -i b.jpg -o 合并.pdf
 | `--max-kb` | JPEG 体积上限，超出时先降质量再缩像素 |
 | `--no-text-layer` | PDF 不写 OCR 文字层（没装 OCR 组件时也会自动退回） |
 
+## 当库用
+
+核心逻辑不依赖界面，可以直接 import：
+
+```python
+from kingrect import rectify
+
+img, w, h = rectify(
+    "photo.jpg",
+    points=[[95, 130], [600, 95], [640, 795], [70, 830]],  # 省略则自动找边
+    page="A4 纵向",
+    color="scan",
+)
+```
+
+`rectify()` 返回校正后的 BGR 数组，`rectify_file()` 直接写盘。装进自己的环境：
+
+```powershell
+pip install "kingrect @ git+https://github.com/FZmaster0/King-Rectify"
+```
+
+需要 OCR 文字层时加 `[ocr]` 附加依赖。尚未发布到 PyPI。
+
 ## 构建
 
 ```powershell

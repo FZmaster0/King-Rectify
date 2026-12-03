@@ -9,6 +9,8 @@
 - 项目自有代码改为 **MIT** 许可，第三方组件清单单独放在 `NOTICE.md`。
 - 补齐版权与联系方式：LICENSE 署名邮箱，安装包属性（公司名 / 版权 / 发布者）不再为空。
 - 新增命令行模式 `--cli`：不打开界面即可批量校正，导出图片或合并 PDF。
+- 新增网页版试用（GitHub Pages）：拖四个角即时看效果，纯前端实现、不上传图片。
+- 新增 Python 库入口 `kingrect.rectify()` / `rectify_file()` 与 `pyproject.toml`。
 - 新增英文 README（`README.en.md`）与 Social preview 图。
 - 工具条：「导出结果」改成下载图标，悬停提示「保存结果」；「批量导出」统一改名为「批量处理」。
 - 新增演示动图 `docs/demo.gif` 与可直接试跑的样张 `docs/sample.jpg`。

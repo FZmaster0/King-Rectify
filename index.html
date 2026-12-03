@@ -151,7 +151,7 @@
 <div class="stage">
   <div class="pane">
     <h2>原图 <span class="badge" id="srcBadge">0/4</span></h2>
-    <div class="empty" id="leftEmpty">还没有图片，点「用示例图试试」，或把图片拖进来</div>
+    <div class="empty" id="leftEmpty">正在载入示例图…</div>
     <canvas id="left"></canvas>
   </div>
   <div class="pane">
@@ -176,7 +176,8 @@
   "use strict";
 
   var SAMPLE = "docs/sample.jpg";
-  var SAMPLE_QUAD = [[232, 198], [1562, 238], [1582, 986], [214, 956]];
+  // 1600×1111 的样张上，纸面四角的位置
+  var SAMPLE_QUAD = [[206, 176], [1388, 212], [1406, 876], [190, 850]];
 
   var state = { img: null, pts: [], drag: -1, dirty: true };
   var left = document.getElementById("left");
@@ -439,11 +440,16 @@
     loadFile(e.target.files && e.target.files[0]);
   });
 
-  document.getElementById("sample").addEventListener("click", function () {
+  function loadSample() {
     var img = new Image();
     img.onload = function () { setImage(img, SAMPLE_QUAD); };
+    img.onerror = function () {
+      leftEmpty.textContent = "示例图没加载出来，点「打开图片」选一张，或把图片拖进来";
+    };
     img.src = SAMPLE;
-  });
+  }
+
+  document.getElementById("sample").addEventListener("click", loadSample);
 
   document.getElementById("reset").addEventListener("click", function () {
     if (!state.img) return;

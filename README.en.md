@@ -84,6 +84,26 @@ UI and algorithms are separated: `doc_rectify.py` is the Tkinter shell, `kingrec
 
 Packaging uses PyInstaller plus NSIS 3; see the Chinese README for the exact commands.
 
+## FAQ
+
+**Is it free?**
+Yes. MIT licensed, no account, no in-app purchase.
+
+**Does it upload my files?**
+No. There are no network calls — unplug the network and it still rectifies, OCRs and exports PDFs.
+
+**macOS / Linux?**
+Windows x64 only for the desktop build. The core (`kingrect/`) is plain Python + OpenCV; the UI is Tkinter, so a port mainly means rewriting the UI layer. The browser demo runs everywhere but only does the warp, no OCR.
+
+**Why is the installer 128 MB?**
+The OCR models are bundled so you don't need Python or a separate model download. A slim build is planned.
+
+**Windows SmartScreen / antivirus warning**
+The installer isn't code-signed. Verify the download with `SHA256SUMS.txt`, or run from source.
+
+**Can it unbend curved book pages?**
+No. This is a planar homography; page curl needs a different algorithm.
+
 ## Privacy
 
 Geometric warping, OCR and PDF generation all happen in-process on your machine. Originals never leave the computer — which matters for contracts, invoices and medical records.
